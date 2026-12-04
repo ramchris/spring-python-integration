@@ -16,6 +16,8 @@ import com.example.mlapp.dto.Dtos.PredictRequest;
 import com.example.mlapp.dto.Dtos.PredictResponse;
 import com.example.mlapp.dto.Dtos.TrainRequest;
 
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.validation.Valid;
 
 @RestController
@@ -34,6 +36,7 @@ public class ModelController {
     }
 
     @PostMapping("/train")
+    @RateLimiter(name = "train")
     public ModelInfo train(@Valid @RequestBody(required = false) TrainRequest request) {
         return modelService.train(request);
     }
@@ -47,6 +50,13 @@ public class ModelController {
     ProblemDetail handleModelServiceError(ModelServiceException e) {
         var pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
         pd.setTitle("Model service unavailable");
+        return pd;
+    }
+
+    @ExceptionHandler(RequestNotPermitted.class)
+    ProblemDetail handleRateLimited(RequestNotPermitted e) {
+        var pd = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+        pd.setTitle("Too many training requests");
         return pd;
     }
 }

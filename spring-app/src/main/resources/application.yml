@@ -13,6 +13,14 @@ model-service:
   connect-timeout: 2s
   read-timeout: 30s   # /train can take a few seconds
 
+resilience4j:
+  ratelimiter:
+    instances:
+      train:
+        limit-for-period: 5          # at most 5 /train calls...
+        limit-refresh-period: 1m     # ...per minute
+        timeout-duration: 0s         # reject immediately instead of queueing
+
 management:
   endpoints:
     web:

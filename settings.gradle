@@ -1,4 +1,4 @@
-rootProject.name = 'ml-platform'
+rootProject.name = 'spring-python-integration'
 
 include 'spring-app'
 include 'python-model'

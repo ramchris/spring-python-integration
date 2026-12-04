@@ -1,7 +1,7 @@
-# ml-platform — Spring Boot 3.5 (Java 21) + Python FastAPI model, built with Gradle
+# spring-python-integration — Spring Boot 3.5 (Java 21) + Python FastAPI model, built with Gradle
 
 ```
-ml-platform/
+spring-python-integration/
 ├── build.gradle / settings.gradle    root Gradle build (multi-project)
 ├── spring-app/                       Spring Boot 3.5.7, Java 21  → :8080
 │   └── RestClient → calls the Python service

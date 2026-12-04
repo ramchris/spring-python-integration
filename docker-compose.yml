@@ -2,7 +2,7 @@ services:
   model-service:
     build:
       context: ./python-model
-    image: ml-platform/model-service:0.1.0
+    image: spring-python-integration/model-service:0.1.0
     ports:
       - "8000:8000"
     volumes:
@@ -15,7 +15,7 @@ services:
     build:
       context: .
       dockerfile: spring-app/Dockerfile
-    image: ml-platform/spring-app:0.1.0
+    image: spring-python-integration/spring-app:0.1.0
     ports:
       - "8080:8080"
     environment:
