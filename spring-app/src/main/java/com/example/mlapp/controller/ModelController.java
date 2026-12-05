@@ -2,6 +2,9 @@ package com.example.mlapp.controller;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -58,5 +61,22 @@ public class ModelController {
         var pd = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
         pd.setTitle("Too many training requests");
         return pd;
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<String> handleValidationException(
+            MethodArgumentNotValidException ex) {
+
+        FieldError error =
+                ex.getBindingResult()
+                        .getFieldError("quantity");
+        if (error != null) {
+            String field = error.getField();
+            String code = error.getCode();
+            return ResponseEntity.badRequest()
+                    .body(field + " validation failed: " + code);
+        }
+        return ResponseEntity.badRequest()
+                .body("Validation failed");
     }
 }
