@@ -2,20 +2,23 @@ package com.example.mlapp.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.client.RestClient;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.web.reactive.function.client.WebClient;
+
+import io.netty.channel.ChannelOption;
+import reactor.netty.http.client.HttpClient;
 
 @Configuration
 public class RestClientConfig {
 
     @Bean
-    RestClient modelRestClient(RestClient.Builder builder, ModelServiceProperties props) {
-        var factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(props.connectTimeout());
-        factory.setReadTimeout(props.readTimeout());
+    WebClient modelWebClient(WebClient.Builder builder, ModelServiceProperties props) {
+        HttpClient httpClient = HttpClient.create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) props.connectTimeout().toMillis())
+                .responseTimeout(props.readTimeout());
         return builder
                 .baseUrl(props.baseUrl())
-                .requestFactory(factory)
+                .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .build();
     }
 }

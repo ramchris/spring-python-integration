@@ -2,50 +2,53 @@ package com.example.mlapp.client;
 
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import com.example.mlapp.dto.Dtos.ModelInfo;
 import com.example.mlapp.dto.Dtos.PredictRequest;
 import com.example.mlapp.dto.Dtos.PredictResponse;
 import com.example.mlapp.dto.Dtos.TrainRequest;
 
+import reactor.core.publisher.Mono;
+
 /** Thin HTTP client for the Python FastAPI model service. */
 @Component
 public class ModelServiceClient {
 
-    private final RestClient client;
+    private final WebClient client;
 
-    public ModelServiceClient(RestClient modelRestClient) {
-        this.client = modelRestClient;
+    public ModelServiceClient(WebClient modelWebClient) {
+        this.client = modelWebClient;
     }
 
-    public PredictResponse predict(PredictRequest request) {
-        return call(() -> client.post().uri("/predict")
+    public Mono<PredictResponse> predict(PredictRequest request) {
+        return client.post().uri("/predict")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(request)
+                .bodyValue(request)
                 .retrieve()
-                .body(PredictResponse.class));
+                .bodyToMono(PredictResponse.class)
+                .onErrorMap(WebClientResponseException.class,
+                        e -> new ModelServiceException("Model service call failed: " + e.getMessage(), e));
     }
 
-    public ModelInfo train(TrainRequest request) {
-        return call(() -> client.post().uri("/train")
+    public Mono<ModelInfo> train(TrainRequest request) {
+        var body = request == null ? new TrainRequest(null, null) : request;
+        return client.post().uri("/train")
                 .contentType(MediaType.APPLICATION_JSON)
-                .body(request == null ? new TrainRequest(null, null) : request)
+                .bodyValue(body)
                 .retrieve()
-                .body(ModelInfo.class));
+                .bodyToMono(ModelInfo.class)
+                .onErrorMap(WebClientResponseException.class,
+                        e -> new ModelServiceException("Model service call failed: " + e.getMessage(), e));
     }
 
-    public ModelInfo modelInfo() {
-        return call(() -> client.get().uri("/model").retrieve().body(ModelInfo.class));
-    }
-
-    private <T> T call(java.util.function.Supplier<T> s) {
-        try {
-            return s.get();
-        } catch (RestClientException e) {
-            throw new ModelServiceException("Model service call failed: " + e.getMessage(), e);
-        }
+    public Mono<ModelInfo> modelInfo() {
+        return client.get().uri("/model")
+                .retrieve()
+                .bodyToMono(ModelInfo.class)
+                .onErrorMap(WebClientResponseException.class,
+                        e -> new ModelServiceException("Model service call failed: " + e.getMessage(), e));
     }
 
     public static class ModelServiceException extends RuntimeException {
