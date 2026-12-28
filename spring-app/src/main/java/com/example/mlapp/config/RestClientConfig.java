@@ -12,11 +12,11 @@ import reactor.netty.http.client.HttpClient;
 public class RestClientConfig {
 
     @Bean
-    WebClient modelWebClient(WebClient.Builder builder, ModelServiceProperties props) {
+    WebClient modelWebClient(ModelServiceProperties props) {
         HttpClient httpClient = HttpClient.create()
                 .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, (int) props.connectTimeout().toMillis())
                 .responseTimeout(props.readTimeout());
-        return builder
+        return WebClient.builder()
                 .baseUrl(props.baseUrl())
                 .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .build();

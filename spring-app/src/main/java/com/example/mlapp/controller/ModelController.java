@@ -1,5 +1,8 @@
 package com.example.mlapp.controller;
 
+import java.util.concurrent.TimeUnit;
+
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
@@ -35,19 +38,28 @@ public class ModelController {
     }
 
     @PostMapping("/predict")
-    public Mono<PredictResponse> predict(@Valid @RequestBody PredictRequest request) {
-        return modelService.predict(request);
+    public Mono<ResponseEntity<PredictResponse>> predict(@Valid @RequestBody PredictRequest request) {
+        return modelService.predict(request)
+                .map(r -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.noStore())
+                        .body(r));
     }
 
     @PostMapping("/train")
     @RateLimiter(name = "train")
-    public Mono<ModelInfo> train(@Valid @RequestBody(required = false) TrainRequest request) {
-        return modelService.train(request);
+    public Mono<ResponseEntity<ModelInfo>> train(@Valid @RequestBody(required = false) TrainRequest request) {
+        return modelService.train(request)
+                .map(r -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.noStore())
+                        .body(r));
     }
 
     @GetMapping
-    public Mono<ModelInfo> info() {
-        return modelService.modelInfo();
+    public Mono<ResponseEntity<ModelInfo>> info() {
+        return modelService.modelInfo()
+                .map(r -> ResponseEntity.ok()
+                        .cacheControl(CacheControl.maxAge(60, TimeUnit.SECONDS).cachePublic())
+                        .body(r));
     }
 
     @ExceptionHandler(ModelServiceException.class)
